@@ -113,6 +113,23 @@ def load_datasets(dataset_name: str):
             transform=v2.Compose([v2.ToImage(), v2.ToDtype(torch.float32, scale=True)]),
         )
 
+    elif dataset_name.lower() == 'fashion_mnist':
+        # Download training data from open datasets.
+        training_data = datasets.FashionMNIST(
+            root="data",
+            train=True,
+            download=True,
+            transform=v2.Compose([v2.ToImage(), v2.ToDtype(torch.float32, scale=True)]),
+        )
+
+        # Download test data from open datasets.
+        test_data = datasets.FashionMNIST(
+            root="data",
+            train=False,
+            download=True,
+            transform=v2.Compose([v2.ToImage(), v2.ToDtype(torch.float32, scale=True)]),
+        )
+
     return training_data, test_data
 
 
@@ -483,16 +500,18 @@ def collect_data(dataset, batch_size, subset_size, epochs,
     training_data, test_data = load_datasets(dataset)
 
     for i in range(runs):
-        if isinstance(subset_size, list):
-            subset_size = subset_size[i]
-
         # Initialise the model
         device, model, loss_fn, optimizer = init_model(learn_rate, weight_decay)
 
         # Train the model appropriately
-        data_collected = run(device, model, loss_fn, optimizer, training_data, test_data,
-            setting=setting, epochs=epochs, batch_size=batch_size, subset_size=subset_size,
-            to_collect=to_collect)
+        if isinstance(subset_size, list):
+            data_collected = run(device, model, loss_fn, optimizer, training_data, test_data,
+                                 setting=setting, epochs=epochs, batch_size=batch_size,
+                                 subset_size=subset_size[i], to_collect=to_collect)
+        else:
+            data_collected = run(device, model, loss_fn, optimizer, training_data, test_data,
+                                 setting=setting, epochs=epochs, batch_size=batch_size,
+                                 subset_size=subset_size, to_collect=to_collect)
 
         print(f'------------------------------- Completed -------------------------------')
         #print(data_collected)
